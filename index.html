@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Империя — большая стратегия</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17231d;color:#fff;font-family:Arial,sans-serif;text-align:center}
+#topPanel{padding:8px;background:#22342a;border-bottom:2px solid #bd9144;position:relative;padding-top:42px}
+#calendarPanel{position:absolute;right:12px;top:8px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end;font-size:13px;color:#f1d58d}
+#calendarPanel button{padding:5px 8px;margin:0}
+#calendarDate{font-weight:bold;white-space:nowrap}
+#cityInfo{display:none;max-width:500px}
+#cityInfo .resourceLine{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #526354;padding:6px 0;text-align:left}
+#cityInfo .warning{color:#ff9b72;font-weight:bold}
+h1{color:#e8c879;margin:5px;font-size:24px}#stats,#controls,#armyControls{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:6px}
+#stats{font-size:13px}button,select{background:#bd9144;color:white;border:0;border-radius:7px;padding:8px 11px;margin:2px;cursor:pointer;font-size:12px}
+select{background:#344b3d;border:1px solid #bd9144}button:hover{background:#d3aa5e}button:disabled{opacity:.4;cursor:not-allowed}
+#message{min-height:18px;color:#e8c879;margin:5px;font-size:13px}#mapInfo{font-size:11px;color:#c9d5c9;margin:5px}
+.kingdomLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:6px;font-size:11px}.legendItem{display:flex;align-items:center;gap:4px}.legendColor{width:11px;height:11px;border-radius:3px}
+#armyPanel,#shop{background:#293d32;border:1px solid #bd9144;border-radius:9px;margin:6px auto;padding:7px;max-width:950px}
+.armyHeader{display:flex;justify-content:space-between;align-items:center}.armyHeader h3{margin:4px;color:#e8c879;font-size:14px}
+#armyInfo{font-size:12px;color:#e8c879;margin:6px}
+#mapViewport{width:100%;height:min(70vh,760px);min-height:350px;overflow:hidden;position:relative;background:#101b16;border-block:3px solid #536b4a;cursor:grab;touch-action:pan-y}
+#mapViewport.dragging{cursor:grabbing}#map{position:absolute;left:0;top:0;display:grid;grid-template-columns:repeat(125,32px);grid-template-rows:repeat(65,32px);gap:1px;transform-origin:top left;user-select:none}
+.cell{width:32px;height:32px;border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;cursor:pointer;font-size:18px}
+.cell:hover{filter:brightness(1.3);border:2px solid white;z-index:2}.cell.selected{border:3px solid #ffe16b;z-index:3}.cell.armySelected{border:3px solid #ff9d35;z-index:3}
+.cell .hp{font-size:8px;line-height:9px;text-shadow:0 1px 2px #000}.castle{font-size:23px;text-shadow:0 1px 3px #000}.unit{ text-shadow:0 1px 3px #000}
+.city{font-size:18px;z-index:1}.mageTower{font-size:23px;filter:drop-shadow(0 0 5px #b58cff)}.regionLabel{font-size:8px;color:#fff;text-shadow:0 1px 2px #000}.river{background:#287da7!important}.sea{background:#155273!important}.port{font-size:17px}.farm{font-size:16px}.forge{font-size:17px}
+.modal{display:none;position:fixed;inset:0;z-index:50;background:#000d;align-items:center;justify-content:center;padding:12px}
+.modalBox{background:#293d32;border:2px solid #bd9144;border-radius:13px;padding:18px;width:min(100%,420px);max-height:85vh;overflow:auto}.modalBox h2{color:#e8c879}.modalBox button{display:block;width:100%;margin:7px 0}.smallText{color:#c8d3c8;font-size:12px;line-height:1.5}
+#shop{display:none;max-width:450px}#shop button{display:inline-block}#mageShop{display:none;max-width:470px}#mageShop button{display:block;width:100%;margin:7px 0}
+@media(max-width:600px){#mapViewport{height:62vh}.cell{font-size:15px}button,select{padding:7px;font-size:11px}}
+
+#mainMenu{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:24px;background:linear-gradient(#101810bb,#101810ee),radial-gradient(ellipse,#52603b,#111a14 75%);color:#f5e6c3;font-family:Georgia,serif}
+#mainMenu h2{font-size:clamp(48px,9vw,90px);color:#e8c879;letter-spacing:8px;margin:0 0 10px;text-shadow:0 5px 15px #000}
+#mainMenu p{color:#c9b98e;letter-spacing:4px;margin:0 0 12px}
+#mainMenu button{width:min(280px,85vw);padding:15px;font-family:Georgia,serif;font-size:17px;border:2px solid #d2ad62;border-radius:5px;background:linear-gradient(#71552e,#302719);color:#fff0c8}
+#mainMenu button:hover{background:linear-gradient(#a17a40,#594326)}
+#menuExtra{max-width:420px;min-height:42px;line-height:1.5;padding:0 16px;color:#e2d5b7;font-size:13px}
+#tutorialMenu{z-index:11000}
+#tutorialBody{font-size:14px;line-height:1.65;text-align:left;color:#f0eadb;min-height:190px}
+#tutorialBody h3{color:#e8c879;margin:5px 0 12px}
+#tutorialProgress{color:#c8d3c8;font-size:12px;margin:8px 0}
+.tutorialNav{display:flex;gap:7px}.tutorialNav button{flex:1}
+
+/* Упрощённая панель интерфейса */
+#topPanel{padding:7px 10px 5px}
+h1{font-size:20px;margin:2px}
+#stats{gap:6px;margin:5px auto;max-width:1000px}
+#stats span{background:#304638;border:1px solid #49634e;border-radius:6px;padding:5px 8px;white-space:nowrap}
+.mainControls{margin:5px auto!important}
+.mainControls button{min-width:105px}
+.mainControls .primaryAction{background:#8c642b;border:1px solid #e8c879;font-weight:bold}
+.quickActions{max-width:760px;margin:0 auto 5px;display:flex;justify-content:center;flex-wrap:wrap;gap:4px;padding:7px;background:#1a2a20;border-radius:8px}
+.quickActions button{margin:0}
+#message{margin:4px;font-size:12px}
+.mapHelp{max-width:950px;margin:5px auto 0;color:#c9d5c9;font-size:11px}
+.mapHelp summary{cursor:pointer;display:inline-block;padding:5px 10px;border:1px solid #526b55;border-radius:6px;background:#293d32;color:#e8d39b}
+#mapInfo{max-width:850px;line-height:1.5}
+#economyPanel,#armyPanel{background:#293d32;border:1px solid #526b55;border-radius:8px;margin:5px auto;padding:6px 9px;max-width:950px;text-align:left}
+.panelHeading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.panelHeading h3{color:#e8c879;margin:3px;font-size:13px}
+.panelHeading button{padding:5px 10px}
+.jobButtons{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:7px 0}
+.jobButtons button{margin:0}
+#armyPanel{padding:5px 9px}
+#armyContent{padding-top:4px}
+#armyInfo{margin:4px}
+#mapViewport{height:min(73vh,800px)}
+@media(max-width:700px){
+ #topPanel{padding-top:75px}
+ #calendarPanel{left:6px;right:6px;top:5px;justify-content:center;gap:4px}
+ #calendarPanel button{padding:5px 7px}
+ #stats{font-size:11px}
+ #stats span{padding:4px 6px}
+ .mainControls button{flex:1;min-width:0;padding:9px 5px}
+ #mapViewport{height:65vh;min-height:300px}
+ .quickActions button,.jobButtons button{flex:1 1 42%}
+}
+\n</style>
+</head>
+<body>
+<div id="mainMenu">
+ <h2>ИМПЕРИЯ</h2>
+ <p>ЭПОХА КОРОЛЕЙ</p>
+ <button onclick="startGame()">⚔ НОВАЯ ИГРА</button>
+ <button onclick="showAbout()">📜 ОБ ИГРЕ</button>
+ <button onclick="showSettings()">⚙ УПРАВЛЕНИЕ</button>
+ <button onclick="openTutorial()">📖 ОТДЕЛЬНОЕ ОБУЧЕНИЕ</button>
+ <div id="menuExtra"></div>
+</div>
+<div id="topPanel">
+<div id="calendarPanel"><span id="calendarDate">1367 · 1 января</span><span>Скорость:</span><button onclick="setSpeed(1)" id="speed1">1×</button><button onclick="setSpeed(2)" id="speed2">2×</button><button onclick="setSpeed(3)" id="speed3">3×</button><button onclick="setSpeed(4)" id="speed4">4×</button><button onclick="setSpeed(5)" id="speed5">5×</button></div>
+<h1>⚔️ ИМПЕРИЯ</h1>
+<div id="stats"><span id="turnInfo">Твой ход</span><span id="goldInfo"></span><span id="foodInfo"></span><span id="oreInfo"></span><span id="populationInfo"></span><span id="difficultyInfo"></span><span id="stateInfo"></span></div>
+<div id="controls" class="mainControls">
+<button onclick="endTurn()" id="endButton" class="primaryAction">Завершить ход</button>
+<button onclick="toggleQuickActions()" id="quickActionsButton">⚒ Действия ▾</button>
+<button onclick="returnToMenu()">☰ Меню</button>
+</div>
+<div id="quickActions" class="quickActions" style="display:none">
+<button onclick="toggleBuild('farm')">🌾 Ферма</button><button onclick="toggleBuild('forge')">🔨 Кузница</button><button onclick="toggleBuild('mine')">⛏️ Шахта</button><button onclick="toggleBuild('port')">⚓ Порт</button><button onclick="openShop()">⚔️ Армия и флот</button><button onclick="showDifficulty()">Новая игра</button>
+</div>
+<p id="message">Добро пожаловать в Империю!</p>
+<details class="mapHelp"><summary>Карта и управление</summary>
+<div class="kingdomLegend" id="legend"></div>
+<p id="mapInfo">Средняя кнопка мыши — перемещение карты · Колёсико — масштаб · ПКМ по замку — дипломатия · ПКМ по городу — ресурсы региона · ПКМ по башне — магазин · Shift+клик — выбор войск · Корабль: выбрать отряд и нажать на свой корабль для посадки.</p>
+</details>
+</div>
+<div id="economyPanel">
+ <div class="panelHeading"><h3>🏛️ Экономика и население</h3><button onclick="toggleEconomy()" id="economyToggle">Показать ▾</button></div>
+ <div id="economyContent" style="display:none">
+  <div id="jobsInfo" class="smallText"></div>
+  <div class="jobButtons"><button onclick="assignJob('farmers',1)">+ Крестьянин</button><button onclick="assignJob('miners',1)">+ Шахтёр</button><button onclick="assignJob('craftsmen',1)">+ Ремесленник</button><button onclick="assignJob('merchants',1)">+ Торговец</button><button onclick="assignJob('farmers',-1)">− Крестьянин</button><button onclick="assignJob('miners',-1)">− Шахтёр</button><button onclick="assignJob('craftsmen',-1)">− Ремесленник</button><button onclick="assignJob('merchants',-1)">− Торговец</button></div>
+  <div id="missionInfo" class="smallText"></div>
+ </div>
+</div>
+<div id="armyPanel">
+ <div class="armyHeader"><h3>🪖 Управление армиями</h3><button id="armyToggleButton" onclick="toggleArmyPanel()">▼ Развернуть</button></div>
+ <div id="armyContent" style="display:none">
+  <div id="armyControls"><button onclick="createArmy()">Сформировать армию</button><button onclick="assignGeneral()">Назначить полководца</button>
+   <select id="frontTarget"></select><button onclick="orderFrontLine()">К границе</button><button onclick="disbandArmy()">Расформировать</button></div>
+  <p id="armyInfo">Армия не выбрана. Shift + клик по своим воинам.</p>
+ </div>
+</div>
+<div id="mapViewport"><div id="map"></div></div>
+<div id="shop">
+<h3>⚔️ Армия и флот</h3><button onclick="buyUnit('warrior')">⚔️ Воин — <span id="pWarrior"></span></button>
+<button onclick="buyUnit('archer')">🏹 Лучник — <span id="pArcher"></span></button><button onclick="buyUnit('cavalry')">🐎 Кавалерия — <span id="pCavalry"></span></button>
+<button onclick="buyUnit('ship')">🚢 Корабль — <span id="pShip"></span></button><button onclick="closeShop()">Закрыть</button>
+<p class="smallText">Корабли строятся в портах и передвигаются по воде. Выбери сухопутный отряд, затем свой корабль для погрузки (до 3 отрядов); выбери корабль и свободную береговую клетку рядом для высадки.</p>
+</div>
+<div class="modal" id="cityInfo"><div class="modalBox"><h2 id="cityInfoTitle">🏘️ Регион</h2><div id="cityInfoBody"></div><p class="smallText">Региону ежедневно требуется 1 единица еды и 1 единица руды. Если государство не может обеспечить потребности региона 14 дней подряд, вспыхнет восстание и начнётся война.</p><button onclick="closeCityInfo()">Закрыть</button></div></div>
+<div class="modal" id="mageShop"><div class="modalBox"><h2>🧙 Независимая башня мага</h2><p class="smallText">Башня нейтральна и не принадлежит ни одному королевству. Здесь продаются редкие магические товары.</p>
+<button onclick="buyMagic('healing')">🧪 Эликсир восстановления — 35 золота · восстановить выбранный отряд</button>
+<button onclick="buyMagic('rune')">✨ Руна стремительности — 50 золота · дать выбранному юниту +2 действия в этом ходу</button>
+<button onclick="buyMagic('ward')">🛡️ Оберег — 45 золота · усилить выбранный юнит на 2 защиты</button>
+<p id="mageStock" class="smallText"></p><button onclick="closeMageShop()">Закрыть</button></div></div>
+<div class="modal" id="countryMenu"><div class="modalBox" style="width:min(100%,760px)"><h2>Выбери государство</h2><p class="smallText">У каждого государства собственные преимущества и кампания.</p><div id="countryChoices" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px"></div></div></div>
+<div class="modal" id="tutorialMenu"><div class="modalBox" style="width:min(100%,620px)"><h2>📖 Обучение командира</h2><div id="tutorialProgress"></div><div id="tutorialBody"></div><div class="tutorialNav"><button onclick="tutorialPrev()">← Назад</button><button onclick="tutorialNext()">Далее →</button></div><button onclick="closeTutorial()">Выйти в главное меню</button></div></div>
+<div class="modal" id="difficultyMenu"><div class="modalBox"><h2>⚔️ Новая империя</h2><p class="smallText">Выбери сложность.</p>
+<button onclick="restart('easy')">🟢 Лёгкая</button><button onclick="restart('medium')">🟡 Средняя</button><button onclick="restart('hard')">🔴 Сложная</button></div></div>
+<div class="modal" id="diplomacyMenu"><div class="modalBox"><h2 id="diplomacyTitle">Дипломатия</h2><p id="diplomacyStatus"></p>
+<button onclick="trade()">💰 Торговля: 20 золота за 15 еды</button><button onclick="makePeace()">🕊️ Заключить мир</button><button onclick="makeAlliance()">🤝 Предложить альянс</button><button onclick="declareWar()">⚔️ Объявить войну</button><button onclick="closeDiplomacy()">Закрыть</button></div></div>
+<script>
+const W=125,H=65,TILE=33;
+let PLAYER=1;
+const kingdomSeeds=[
+ [1,"Синее королевство","#315d9b",4,15],[2,"Красное королевство","#963f3f",36,15],
+ [3,"Зелёное королевство","#34834b",20,3],[4,"Золотое королевство","#a68a32",20,27],
+ [5,"Фиолетовое королевство","#744b9d",7,4],[6,"Бирюзовое королевство","#268b87",34,5],
+ [7,"Оранжевое королевство","#b86c32",7,26],[8,"Белое королевство","#9babb7",34,26]
+];
+const kingdoms={};
+for(const [id,name,color,x,y] of kingdomSeeds)kingdoms[id]={id,name,color,light:color+"99",x,y,gold:125,food:45,ore:45,population:12,alive:true,relationMood:0};
+kingdoms[9]={id:9,name:"Повстанцы",color:"#b94b32",light:"#b94b3299",x:30,y:22,gold:0,food:0,ore:0,population:0,alive:false,relationMood:0};
+kingdoms[10]={id:10,name:"Орочий союз",color:"#55702b",light:"#55702b99",x:12,y:32,gold:100,food:35,ore:25,population:30,alive:true,relationMood:0};
+const COUNTRY_TRAITS={1:{title:"Сильная армия",desc:"Военные отряды наносят больше урона.",damage:1.2},2:{title:"Дешёвое производство",desc:"Наём и строительство дешевле.",price:.85},3:{title:"Плодородные земли",desc:"Фермы дают больше еды.",food:1.5},4:{title:"Золотые рудники",desc:"Кузницы приносят больше золота.",gold:1.5},5:{title:"Магическое наследие",desc:"Магические товары дешевле.",magic:.75},6:{title:"Морская держава",desc:"Корабли дешевле и быстрее.",naval:true},7:{title:"Быстрый рост",desc:"Население быстрее увеличивается.",growth:2},8:{title:"Крепкие стены",desc:"Защитники получают бонус к защите.",defense:1},10:{title:"Орочья ярость",desc:"Орки сильны в ближнем бою и быстро пополняют запасы.",damage:1.25,food:1.15}};
+const COUNTRY_MISSIONS={1:"Построй 2 кузницы и собери 8 воинов.",2:"Построй 3 фермы и накопи 150 золота.",3:"Развивай земледелие: построй 4 фермы.",4:"Накопи 250 золота и построй 2 кузницы.",5:"Купи 2 магических товара и построй 1 шахту.",6:"Построй 2 корабля и захвати прибрежный город.",7:"Вырастить население до 25 человек.",8:"Построй 2 шахты и удерживай столицу.",10:"Орочий поход: захвати любой человеческий город и собери 10 воинов."};
+let missionDone=false;let initialPlayerCityCount=0;let magicPurchases=0;
+
+const TYPES={
+ warrior:{name:"Воин",icon:"⚔️",hp:3,move:2,range:1,price:45,actions:2,naval:false},
+ archer:{name:"Лучник",icon:"🏹",hp:3,move:1,range:3,price:40,actions:1,naval:false},
+ cavalry:{name:"Кавалерия",icon:"🐎",hp:3,move:4,range:1,price:60,actions:1,naval:false},
+ ship:{name:"Корабль",icon:"🚢",hp:5,move:3,range:2,price:90,actions:2,naval:true}
+};
+const DIFF={easy:{name:"Лёгкая",income:14,aiIncome:6,price:0.85,damage:1},medium:{name:"Средняя",income:10,aiIncome:10,price:1,damage:1},hard:{name:"Сложная",income:6,aiIncome:15,price:1.15,damage:2}};
+const GENERAL_NAMES=["Бернхард фон Штайн","Конрад фон Вольфсбург","Дитрих Шварцвальд","Райнхард фон Фалькенштейн","Генрих фон Штурм","Вольфганг фон Бранденбург"];
+let nextGeneral=0,units=[],farms=[],forges=[],mines=[],ports=[],relations={},occupied={},armies=[],selectedForArmy=new Set(),selectedArmyId=null,nextArmyId=1,nextUnitId=1;
+let cities=[],regionMap={},regionOwners={},mageTower={x:30,y:22},mageInventory={healing:2,rune:2,ward:2};
+let difficulty="medium",turn=1,selected=null,gameOver=false,aiThinking=false,buildMode=null,diplomacyTarget=null;
+let gameDate={year:1367,month:1,day:1},speedMultiplier=1;
+let river=new Set(),zoom=1,cameraX=0,cameraY=0,dragging=false,dragStartX=0,dragStartY=0,cameraStartX=0,cameraStartY=0;
+const viewport=document.getElementById("mapViewport"),map=document.getElementById("map");
+function msg(t){document.getElementById("message").textContent=t}
+function key(x,y){return x+","+y}function inBounds(x,y){return x>=0&&y>=0&&x<W&&y<H}
+function rel(a,b){return relations[a+"-"+b]||"peace"}function setRel(a,b,v){relations[a+"-"+b]=v;relations[b+"-"+a]=v}
+function atWar(a,b){return a!==b&&rel(a,b)==="war"}
+function dist(a,b){return Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))}
+function unitAt(x,y){return units.find(u=>!u.embarkedOn&&u.x===x&&u.y===y)}
+function castleAt(x,y){for(const id in kingdoms){const k=kingdoms[id];if(k.alive&&k.x===x&&k.y===y)return +id}return null}
+function ownerAt(x,y){if(occupied[key(x,y)]!==undefined&&kingdoms[occupied[key(x,y)]]?.alive)return occupied[key(x,y)];const rid=regionMap[key(x,y)];if(rid&&regionOwners[rid]&&kingdoms[regionOwners[rid]]?.alive)return regionOwners[rid];let best=null,bd=Infinity;for(const id in kingdoms){const k=kingdoms[id];if(!k.alive)continue;let d=Math.abs(k.x-x)+Math.abs(k.y-y);if(d<bd){bd=d;best=+id}}return best}
+function isWater(x,y){return river.has(key(x,y))}
+function price(type,team){return Math.ceil(TYPES[type].price*DIFF[difficulty].price*((team===PLAYER?1:0.95)*(COUNTRY_TRAITS[team]?.price||1)*(type==="ship"&&COUNTRY_TRAITS[team]?.naval?.85:1)))}
+function makeUnit(x,y,team,type){return{id:nextUnitId++,x,y,team,type,hp:TYPES[type].hp,actions:TYPES[type].actions}}
+function messageDiplomacy(){return}
+function buildRiver(){
+ river=new Set();
+ // Несколько извилистых рек с ответвлениями, соединяющих север и юг карты.
+ for(let r=0;r<3;r++){
+  let x=[12,22,31][r];
+  for(let y=0;y<H;y++){
+   river.add(key(x,y));
+   if(y%5===2){let dx=(r===1?-1:1);river.add(key(x+dx,y));}
+   if(y%7===4)x+=((y+r)%2?1:-1);
+   x=Math.max(5,Math.min(W-6,x));
+  }
+ }
+ // Центральное озеро/устье соединяет две реки.
+ for(let x=16;x<=25;x++)river.add(key(x,15));
+}
+function nearestRiverLand(x,y){const dirs=[[1,0],[-1,0],[0,1],[0,-1]];for(const [dx,dy] of dirs){if(inBounds(x+dx,y+dy)&&isWater(x+dx,y+dy))return{x,y,wx:x+dx,wy:y+dy}}return null}
+function createStartingWorld(){
+ buildRiver();units=[];farms=[];forges=[];mines=[];ports=[];mageInventory={healing:2,rune:2,ward:2};occupied={};armies=[];selectedForArmy.clear();selectedArmyId=null;nextArmyId=1;nextUnitId=1;nextGeneral=0;
+ for(const id in kingdoms){const k=kingdoms[id];if(+id===9){k.gold=0;k.food=0;k.ore=0;k.population=0;k.alive=false;continue}if(+id===10){k.gold=100;k.food=35;k.ore=25;k.population=30;k.alive=true;k.jobs={farmers:12,miners:7,craftsmen:6,merchants:5};continue}k.gold=125;k.food=45;k.ore=45;k.population=12;k.alive=true;k.aiMood=0;k.jobs={farmers:5,miners:3,craftsmen:2,merchants:2}}
+ const starts={1:[7,22],2:[53,22],3:[30,5],4:[30,39],5:[10,7],6:[50,7],7:[10,37],8:[50,37]};
+ for(const id in kingdoms){if(+id===9||+id===10)continue;let k=kingdoms[id];[k.x,k.y]=starts[id];}
+ relations={};for(let a=1;a<=10;a++)for(let b=a+1;b<=10;b++)setRel(a,b,(a===10||b===10)?"war":"peace");
+ for(const id in kingdoms){
+  if(+id===9||+id===10)continue;
+  const k=kingdoms[id],n=+id;
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+  const free=dirs.map(([dx,dy])=>({x:k.x+dx,y:k.y+dy})).find(p=>inBounds(p.x,p.y)&&!isWater(p.x,p.y)&&!castleAt(p.x,p.y));
+  if(free)units.push(makeUnit(free.x,free.y,n,"warrior"));
+  const ar=dirs.map(([dx,dy])=>({x:k.x+dx,y:k.y+dy})).find(p=>inBounds(p.x,p.y)&&!isWater(p.x,p.y)&&!unitAt(p.x,p.y)&&!castleAt(p.x,p.y));
+  if(ar)units.push(makeUnit(ar.x,ar.y,n,"archer"));
+  const f={x:k.x+(n%2?2:-2),y:k.y,owner:n};if(inBounds(f.x,f.y)&&!isWater(f.x,f.y))farms.push(f);
+  const m={x:k.x+(n%2?-2:2),y:k.y+(n%2?-2:2),owner:n};if(inBounds(m.x,m.y)&&!isWater(m.x,m.y)&&!farms.some(q=>q.x===m.x&&q.y===m.y))mines.push(m);
+  const g={x:k.x,y:k.y+(n%2?2:-2),owner:n};if(inBounds(g.x,g.y)&&!isWater(g.x,g.y))forges.push(g);
+ }
+ // Порты размещаются на суше рядом с рекой; координаты проверяются после генерации русел.
+ const portCandidates=[[14,21],[46,21],[28,11],[32,33],[8,14],[52,14],[8,30],[52,30]];
+ for(let i=0;i<8;i++){
+  const team=i+1,k=kingdoms[team],p=portCandidates[i];
+  let found=null;
+  for(let radius=0;radius<8&&!found;radius++)for(let y=Math.max(1,p[1]-radius);y<=Math.min(H-2,p[1]+radius)&&!found;y++)for(let x=Math.max(1,p[0]-radius);x<=Math.min(W-2,p[0]+radius)&&!found;x++){
+   if(!isWater(x,y)&&nearestRiverLand(x,y)&&!castleAt(x,y)&&!farms.some(f=>f.x===x&&f.y===y)&&!forges.some(f=>f.x===x&&f.y===y))found={x,y,owner:team};
+  }
+  if(found)ports.push(found);
+ }
+ // Переносим человеческий материк на восток, оставляя западный материк оркам и широкое море между ними.
+ const DX=55,DY=10,shiftObj=o=>{o.x+=DX;o.y+=DY};
+ for(const id of [1,2,3,4,5,6,7,8])shiftObj(kingdoms[id]);
+ for(const arr of [units,farms,forges,mines,ports])arr.forEach(shiftObj);
+ river=new Set([...river].map(v=>{const [x,y]=v.split(',').map(Number);return key(x+DX,y+DY)}));
+ mageTower={x:mageTower.x+DX,y:mageTower.y+DY};
+ // Большое море между материками. Западная суша принадлежит оркам.
+ for(let y=0;y<H;y++)for(let x=26;x<=54;x++)river.add(key(x,y));
+ kingdoms[10].x=12;kingdoms[10].y=32;
+ // Орочья столица, войска и хозяйство.
+ units.push(makeUnit(13,32,10,"warrior"),makeUnit(12,33,10,"warrior"),makeUnit(14,32,10,"archer"));
+ farms.push({x:10,y:32,owner:10});mines.push({x:11,y:34,owner:10});
+ createCitiesAndRegions();initialPlayerCityCount=cities.filter(c=>c.owner===PLAYER).length;missionDone=false;magicPurchases=0;
+ // Выход к океану: большой портовый узел на западном берегу человеческого материка.
+ ports.push({x:55,y:32,owner:PLAYER});
+ ensureAllKingdomsSeaAccess();
+ // Орочья гавань: отдельная река соединяет их материк с Великим морем.
+ for(let x=14;x<=25;x++)river.add(key(x,31));
+ ports.push({x:13,y:31,owner:10});
+
+}
+function ensureAllKingdomsSeaAccess(){
+ // У каждого человеческого государства должен быть свой порт.
+ for(let id=1;id<=8;id++){
+  if(!ports.some(p=>p.owner===id)){
+   const k=kingdoms[id];let found=null;
+   for(let r=1;r<=7&&!found;r++)for(let y=k.y-r;y<=k.y+r&&!found;y++)for(let x=k.x-r;x<=k.x+r&&!found;x++){
+    if(!inBounds(x,y)||isWater(x,y)||castleAt(x,y)||cities.some(c=>c.x===x&&c.y===y)||farms.some(a=>a.x===x&&a.y===y)||forges.some(a=>a.x===x&&a.y===y)||mines.some(a=>a.x===x&&a.y===y)||ports.some(a=>a.x===x&&a.y===y)||unitAt(x,y))continue;
+    found={x,y,owner:id};
+   }
+   if(found)ports.push(found);
+  }
+ }
+ // От каждого порта прокладываем непрерывное судоходное русло до Великого моря.
+ for(const p of ports.filter(p=>p.owner>=1&&p.owner<=8)){
+  const sx=p.x-1,sy=p.y;if(!inBounds(sx,sy))continue;
+  const start=key(sx,sy),queue=[{x:sx,y:sy}],prev=new Map([[start,null]]);let goal=null;
+  for(let qi=0;qi<queue.length&&goal===null;qi++){
+   const n=queue[qi];if(n.x===54){goal=key(n.x,n.y);break;}
+   for(const [dx,dy] of [[-1,0],[0,-1],[0,1],[1,0]]){
+    const x=n.x+dx,y=n.y+dy,k=key(x,y);if(x<54||x>p.x-1||!inBounds(x,y)||prev.has(k))continue;
+    const blocked=kingdomSeeds.some(([id])=>kingdoms[id].x===x&&kingdoms[id].y===y)||cities.some(c=>c.x===x&&c.y===y)||ports.some(q=>q!==p&&q.x===x&&q.y===y)||farms.some(q=>q.x===x&&q.y===y)||forges.some(q=>q.x===x&&q.y===y)||mines.some(q=>q.x===x&&q.y===y);
+    if(blocked&&!(x===sx&&y===sy))continue;
+    prev.set(k,key(n.x,n.y));queue.push({x,y});
+   }
+  }
+  if(goal!==null){let cur=goal;while(cur!==null){river.add(cur);cur=prev.get(cur)}}
+ }
+}
+function createCitiesAndRegions(){
+ const specs=[
+  ["Альтенбург",7,22,1],["Вальдхейм",15,17,1],["Розенфельд",11,30,1],
+  ["Бранден",53,22,2],["Ротенхоф",45,17,2],["Кронштадт",50,30,2],
+  ["Эйзенштадт",27,5,3],["Грюнвальд",19,11,3],["Линден",38,11,3],
+  ["Золотоград",34,39,4],["Солнечный край",19,33,4],["Медный холм",38,33,4],
+  ["Фалькенбург",10,7,5],["Туманный мыс",4,14,5],["Серебряный бор",17,5,5],
+  ["Бирюзовый порт",50,7,6],["Лазурный берег",43,5,6],["Морской дозор",57,14,6],
+  ["Оранжевый град",10,37,7],["Пепельная долина",4,30,7],["Янтарный лес",17,42,7],
+  ["Белокаменный",50,37,8],["Северный ключ",43,42,8],["Тихая гавань",57,30,8],
+  ["Старый тракт",3,23,1],["Речной посад",16,25,1],["Красный утёс",61,20,2],["Медвежий брод",43,27,2],
+  ["Зелёные холмы",25,1,3],["Лесная слобода",39,15,3],["Золотая пристань",24,43,4],["Рудный стан",40,45,4],
+  ["Сумрачье",2,2,5],["Воронье гнездо",18,12,5],["Синий залив",60,3,6],["Китовый берег",42,12,6],
+  ["Тёплый стан",2,43,7],["Апельсиновый мыс",18,48,7],["Меловой перевал",61,42,8],["Сосновый порт",42,48,8]
+ ];
+ cities=specs.map((v,i)=>({id:i+1,name:v[0],x:v[1]+55,y:v[2]+10,owner:v[3],capital:(v[1]+55===kingdoms[v[3]].x&&v[2]+10===kingdoms[v[3]].y)}));
+ regionMap={};regionOwners={};
+ for(const c of cities)regionOwners[c.id]=c.owner;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  let best=null,bd=Infinity;
+  for(const c of cities){let d=Math.abs(c.x-x)+Math.abs(c.y-y);if(d<bd){bd=d;best=c}}
+  if(best)regionMap[key(x,y)]=best.id;
+ }
+ const orcCity={id:cities.length+1,name:"Кровавый Клык",x:12,y:32,owner:10,capital:true};cities.push(orcCity);regionOwners[orcCity.id]=10;
+ const orcTowns=[{name:"Чёрная Пасть",x:8,y:25},{name:"Костяной Брод",x:18,y:38},{name:"Пепельный лагерь",x:6,y:40}];for(const q of orcTowns){const c={id:cities.length+1,name:q.name,x:q.x,y:q.y,owner:10,capital:false};cities.push(c);regionOwners[c.id]=10;}
+ for(let y=0;y<H;y++)for(let x=0;x<=25;x++){let nearest=cities.filter(c=>c.owner===10).sort((a,b)=>Math.abs(a.x-x)+Math.abs(a.y-y)-(Math.abs(b.x-x)+Math.abs(b.y-y)))[0];if(nearest)regionMap[key(x,y)]=nearest.id;}
+}
+function toggleQuickActions(){const p=document.getElementById("quickActions"),b=document.getElementById("quickActionsButton");const open=p.style.display==="none";p.style.display=open?"flex":"none";b.textContent=open?"⚒ Действия ▴":"⚒ Действия ▾"}
+function toggleEconomy(){const p=document.getElementById("economyContent"),b=document.getElementById("economyToggle");const open=p.style.display==="none";p.style.display=open?"block":"none";b.textContent=open?"Скрыть ▴":"Показать ▾"}
+function toggleArmyPanel(){const c=document.getElementById("armyContent"),b=document.getElementById("armyToggleButton"),open=c.style.display==="none";c.style.display=open?"block":"none";b.textContent=open?"▲ Свернуть":"▼ Развернуть"}
+function toggleBuild(mode){if(gameOver||aiThinking)return;buildMode=buildMode===mode?null:mode;msg(buildMode==="farm"?"Выбери свою свободную клетку для фермы (35 золота).":buildMode==="forge"?"Выбери свою свободную клетку для кузницы (50 золота).":buildMode==="mine"?"Выбери свою свободную клетку для шахты (60 золота). Шахта даёт +5 руды за день.":buildMode==="port"?"Построй порт на своей суше рядом с рекой (70 золота).":"Режим строительства выключен.");render()}
+function render(){
+ map.innerHTML="";
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const c=document.createElement("div");c.className="cell";
+  const own=ownerAt(x,y),k=kingdoms[own];c.style.background=k?k.light:"#40543d";
+  if(isWater(x,y)){c.classList.add("river");c.textContent=(x>=26&&x<=53)?"≈":"∿";c.title=(x>=26&&x<=53)?"Великое море — здесь ходят корабли":"Река — водный путь для флота"}
+  const city=cities.find(a=>a.x===x&&a.y===y);
+  if(city){const e=document.createElement("span");e.className="city";e.textContent=city.owner===10?"🏯":(city.capital?"🏙️":"🏘️");c.append(e);c.title="Город: "+city.name+" · регион под контролем: "+kingdoms[city.owner].name}
+  if(x===mageTower.x&&y===mageTower.y){const e=document.createElement("span");e.className="mageTower";e.textContent="🗼";c.append(e);c.title="Независимая башня мага — ПКМ: особые товары"}
+  const f=farms.find(a=>a.x===x&&a.y===y),g=forges.find(a=>a.x===x&&a.y===y),m=mines.find(a=>a.x===x&&a.y===y),p=ports.find(a=>a.x===x&&a.y===y),castle=castleAt(x,y),u=unitAt(x,y);
+  if(f){const e=document.createElement("span");e.className="farm";e.textContent="🌾";c.append(e)}
+  if(g){const e=document.createElement("span");e.className="forge";e.textContent="🔨";c.append(e)}
+  if(m){const e=document.createElement("span");e.className="forge";e.textContent="⛏️";c.append(e)}
+  if(p){const e=document.createElement("span");e.className="port";e.textContent="⚓";c.append(e);c.title="Порт: здесь строится флот"}
+  if(castle){const e=document.createElement("span");e.className="castle";e.textContent="🏰";c.append(e);c.title=kingdoms[castle].name}
+  if(u&&!u.embarkedOn){const e=document.createElement("span");e.className="unit";e.textContent=TYPES[u.type].icon;c.append(e);const hp=document.createElement("span");hp.className="hp";hp.textContent="❤"+u.hp+" · "+u.actions;c.append(hp);c.style.boxShadow="inset 0 0 0 2px "+kingdoms[u.team].color}
+  if(u&&selected===u.id)c.classList.add("selected");if(u&&selectedForArmy.has(u.id))c.classList.add("armySelected");
+  if(u&&selectedArmyId!==null&&armyOf(u.id)?.id===selectedArmyId)c.classList.add("selected");
+  c.addEventListener("click",e=>{const city=cities.find(a=>a.x===x&&a.y===y);if(!selected&&city){openCityInfo(city);return}clickCell(x,y,e)});c.addEventListener("contextmenu",e=>{e.preventDefault();if(x===mageTower.x&&y===mageTower.y){openMageShop();return}let city=cities.find(a=>a.x===x&&a.y===y);if(city){if(city.capital&&city.owner!==PLAYER){openDiplomacy(city.owner)}else{openCityInfo(city)}return}let t=castleAt(x,y);if(t&&t!==PLAYER)openDiplomacy(t)});
+  map.append(c);
+ }
+ updateUI();updateArmyInfo();
+}
+function openCityInfo(city){
+ const owner=kingdoms[city.owner],days=city.shortageDays||0;
+ document.getElementById("cityInfoTitle").textContent="🏘️ "+city.name;
+ document.getElementById("cityInfoBody").innerHTML=`<div class="resourceLine"><span>Государство</span><b>${owner?owner.name:"Неизвестно"}</b></div><div class="resourceLine"><span>Запас еды государства</span><b>🌾 ${owner?owner.food:0}</b></div><div class="resourceLine"><span>Запас руды государства</span><b>⛏️ ${owner?owner.ore:0}</b></div><div class="resourceLine"><span>Потребность региона в день</span><b>🌾 1 · ⛏️ 1</b></div><div class="resourceLine"><span>Дней нехватки подряд</span><b class="${days>=10?"warning":""}">${days}/14</b></div><div class="resourceLine"><span>Статус</span><b>${city.rebelAgainst?"⚔️ Восстание против "+kingdoms[city.rebelAgainst].name:days?"⚠️ Нехватка ресурсов":"🕊️ Спокойствие"}</b></div>`;
+ document.getElementById("cityInfo").style.display="flex";
+}
+function closeCityInfo(){document.getElementById("cityInfo").style.display="none"}
+function openMageShop(){if(gameOver||aiThinking)return;updateMageStock();document.getElementById("mageShop").style.display="flex"}
+function closeMageShop(){document.getElementById("mageShop").style.display="none"}
+function updateMageStock(){document.getElementById("mageStock").textContent="Остаток товаров: эликсиры — "+mageInventory.healing+", руны — "+mageInventory.rune+", обереги — "+mageInventory.ward+". Золото: "+kingdoms[PLAYER].gold}
+function buyMagic(type){const costs={healing:35,rune:50,ward:45},names={healing:"Эликсир",rune:"Руна стремительности",ward:"Оберег"};if(mageInventory[type]<=0){msg("Этот товар закончился у мага.");return}const magicCost=Math.ceil(costs[type]*(COUNTRY_TRAITS[PLAYER]?.magic||1));if(kingdoms[PLAYER].gold<magicCost){msg("Не хватает золота для покупки.");return}let target=units.find(u=>u.id===selected&&u.team===PLAYER);if(type!=="healing"&&!target){msg("Сначала выбери свой юнит на карте, затем открой башню ПКМ.");return}if(type==="healing"){let wounded=units.filter(u=>u.team===PLAYER&&u.hp<TYPES[u.type].hp);if(!wounded.length){msg("Сейчас нет раненых юнитов для восстановления.");return}wounded.forEach(u=>u.hp=TYPES[u.type].hp)}else if(type==="rune"){target.actions+=2}else if(type==="ward"){target.ward=(target.ward||0)+2}kingdoms[PLAYER].gold-=magicCost;mageInventory[type]--;magicPurchases++;msg("Куплено: "+names[type]+"!");updateMageStock();render()}
+function updateUI(){
+ const p=kingdoms[PLAYER];document.getElementById("turnInfo").textContent=aiThinking?"Ход государств...":"Ход игрока · "+turn;
+ document.getElementById("goldInfo").textContent="🪙 "+p.gold;document.getElementById("foodInfo").textContent="🌾 "+p.food;document.getElementById("oreInfo").textContent="⛏️ "+p.ore;updateCalendarUI();
+ document.getElementById("populationInfo").textContent="👥 "+p.population;updateEconomyPanel();document.getElementById("difficultyInfo").textContent=DIFF[difficulty].name;
+ document.getElementById("stateInfo").textContent="🏰 Государств: "+Object.values(kingdoms).filter(k=>k.alive).length;
+ document.getElementById("endButton").disabled=gameOver||aiThinking;
+ for(const [id,type] of [["pWarrior","warrior"],["pArcher","archer"],["pCavalry","cavalry"],["pShip","ship"]])document.getElementById(id).textContent=price(type,PLAYER);
+ document.getElementById("legend").innerHTML=Object.values(kingdoms).map(k=>`<span class="legendItem"><i class="legendColor" style="background:${k.color}"></i>${k.name.replace(" королевство","")}${k.alive?"":" (пало)"}</span>`).join("");
+ const sel=document.getElementById("frontTarget"),old=sel.value;sel.innerHTML=Object.values(kingdoms).filter(k=>k.id!==PLAYER&&k.alive).map(k=>`<option value="${k.id}">${k.name}</option>`).join("");if([...sel.options].some(o=>o.value===old))sel.value=old;
+}
+function assignJob(job,delta){const k=kingdoms[PLAYER];k.jobs=k.jobs||{farmers:0,miners:0,craftsmen:0,merchants:0};const total=Object.values(k.jobs).reduce((a,b)=>a+b,0);if(delta>0&&total>=k.population){msg("Сначала увеличь население: свободных жителей нет.");return}k.jobs[job]=Math.max(0,(k.jobs[job]||0)+delta);render();msg("Распределение жителей обновлено.")}
+function updateEconomyPanel(){const k=kingdoms[PLAYER];k.jobs=k.jobs||{farmers:Math.floor(k.population*.4),miners:Math.floor(k.population*.2),craftsmen:Math.floor(k.population*.2),merchants:Math.floor(k.population*.2)};const j=k.jobs;document.getElementById('jobsInfo').innerHTML=`Население: <b>${k.population}</b> · Крестьяне: <b>${j.farmers}</b> · Шахтёры: <b>${j.miners}</b> · Ремесленники: <b>${j.craftsmen}</b> · Торговцы: <b>${j.merchants}</b> · Свободно: <b>${Math.max(0,k.population-Object.values(j).reduce((a,b)=>a+b,0))}</b><br>Крестьяне помогают производить еду, шахтёры — руду, ремесленники и торговцы — золото.`;let mission=COUNTRY_MISSIONS[PLAYER];let progress='';if(PLAYER===1)progress=`Кузницы ${forges.filter(x=>x.owner===PLAYER).length}/2 · воины ${units.filter(x=>x.team===PLAYER&&x.type==='warrior').length}/8`;else if(PLAYER===2)progress=`Фермы ${farms.filter(x=>x.owner===PLAYER).length}/3 · золото ${k.gold}/150`;else if(PLAYER===3)progress=`Фермы ${farms.filter(x=>x.owner===PLAYER).length}/4`;else if(PLAYER===4)progress=`Золото ${k.gold}/250 · кузницы ${forges.filter(x=>x.owner===PLAYER).length}/2`;else if(PLAYER===6)progress=`Корабли ${units.filter(x=>x.team===PLAYER&&x.type==='ship').length}/2 · города ${cities.filter(x=>x.owner===PLAYER&&!x.capital).length}`;else if(PLAYER===7)progress=`Население ${k.population}/25`;else if(PLAYER===8)progress=`Шахты ${mines.filter(x=>x.owner===PLAYER).length}/2`;else if(PLAYER===10)progress=`Вражеские города ${cities.filter(x=>x.owner===PLAYER&&x.id!==cities.find(c=>c.capital&&c.owner===PLAYER)?.id).length}/1 · воины ${units.filter(x=>x.team===PLAYER&&x.type==='warrior').length}/10`;else progress=`Магические товары: ${magicPurchases}/2 · шахты ${mines.filter(x=>x.owner===PLAYER).length}/1`;let done=false;if(PLAYER===1)done=forges.filter(x=>x.owner===PLAYER).length>=2&&units.filter(x=>x.team===PLAYER&&x.type==='warrior').length>=8;else if(PLAYER===2)done=farms.filter(x=>x.owner===PLAYER).length>=3&&k.gold>=150;else if(PLAYER===3)done=farms.filter(x=>x.owner===PLAYER).length>=4;else if(PLAYER===4)done=k.gold>=250&&forges.filter(x=>x.owner===PLAYER).length>=2;else if(PLAYER===5)done=magicPurchases>=2&&mines.filter(x=>x.owner===PLAYER).length>=1;else if(PLAYER===6)done=units.filter(x=>x.team===PLAYER&&x.type==='ship').length>=2&&cities.filter(x=>x.owner===PLAYER).length>initialPlayerCityCount;else if(PLAYER===7)done=k.population>=25;else if(PLAYER===8)done=mines.filter(x=>x.owner===PLAYER).length>=2&&k.alive;else if(PLAYER===10)done=cities.filter(x=>x.owner===PLAYER).length>initialPlayerCityCount&&units.filter(x=>x.team===PLAYER&&x.type==='warrior').length>=10;if(done&&!missionDone){missionDone=true;k.gold+=150;k.food+=40;k.ore+=40;msg('🏆 Задание государства выполнено! Награда: 150 золота, 40 еды и 40 руды.')}document.getElementById('missionInfo').innerHTML=`<br><b style="color:#e8c879">📜 Задание государства:</b> ${mission}<br><span>${progress}</span>${missionDone?'<br><b style="color:#a7e6a7">✓ Выполнено! Награда получена.</b>':''}`}
+
+function updateArmyInfo(){const a=getArmy(selectedArmyId);document.getElementById("armyInfo").textContent=a?`Армия №${a.id} · ${a.unitIds.length} войск · ${a.general||"без полководца"} · цель: ${a.target?kingdoms[a.target].name:"нет"}`:selectedForArmy.size?`Выбрано войск: ${selectedForArmy.size}. Нажми «Сформировать армию».`:"Армия не выбрана. Shift + клик по своим войскам."}
+function showDifficulty(){document.getElementById("difficultyMenu").style.display="flex";closeShop();closeMageShop();closeDiplomacy()}
+function restart(level="medium"){difficulty=level;turn=1;gameDate={year:1367,month:1,day:1};speedMultiplier=1;selected=null;gameOver=false;aiThinking=false;buildMode=null;zoom=1;createStartingWorld();document.getElementById("difficultyMenu").style.display="none";document.getElementById("countryMenu").style.display="none";document.getElementById("farmButton")?.classList.remove("farmMode");render();centerCamera();msg("Кампания: "+kingdoms[PLAYER].name+". Особенность: "+COUNTRY_TRAITS[PLAYER].title+". Развивай экономику и выполни задание государства.")}
+function closeShop(){document.getElementById("shop").style.display="none"}function openShop(){if(!gameOver&&!aiThinking)document.getElementById("shop").style.display="block"}
+function findLandSpawn(team){const k=kingdoms[team];for(let r=1;r<5;r++)for(let y=k.y-r;y<=k.y+r;y++)for(let x=k.x-r;x<=k.x+r;x++)if(inBounds(x,y)&&!isWater(x,y)&&!unitAt(x,y)&&!castleAt(x,y)&&ownerAt(x,y)===team)return{x,y};return null}
+function findPortSpawn(team){for(const p of ports.filter(p=>p.owner===team)){const d=[[1,0],[-1,0],[0,1],[0,-1]];for(const [dx,dy] of d){let x=p.x+dx,y=p.y+dy;if(inBounds(x,y)&&isWater(x,y)&&!unitAt(x,y))return{x,y}}}return null}
+function buyUnit(type,team=PLAYER){if(gameOver||aiThinking||!kingdoms[team].alive)return false;let spawn=type==="ship"?findPortSpawn(team):findLandSpawn(team);if(!spawn){msg(type==="ship"?"Нет свободной водной клетки у твоего порта.":"Нет места для нового войска около твоих владений.");return false}let cost=price(type,team);if(kingdoms[team].gold<cost){if(team===PLAYER)msg("Недостаточно золота.");return false}kingdoms[team].gold-=cost;units.push(makeUnit(spawn.x,spawn.y,team,type));if(team===PLAYER)msg(TYPES[type].name+" построен/нанят.");render();return true}
+function buildAt(x,y,mode){
+ const k=kingdoms[PLAYER];if(ownerAt(x,y)!==PLAYER||isWater(x,y)||castleAt(x,y)||unitAt(x,y)||farms.some(f=>f.x===x&&f.y===y)||forges.some(f=>f.x===x&&f.y===y)||mines.some(f=>f.x===x&&f.y===y)||ports.some(p=>p.x===x&&p.y===y)){msg("Нужно выбрать свободную клетку своей суши.");return}
+ let cost=Math.ceil(({farm:35,forge:50,mine:60,port:70}[mode])*(COUNTRY_TRAITS[PLAYER]?.price||1));if(k.gold<cost){msg("Не хватает золота. Цена: "+cost);return}
+ if(mode==="port"&&!nearestRiverLand(x,y)){msg("Порт можно строить только рядом с рекой.");return}
+ k.gold-=cost;({farm:farms,forge:forges,mine:mines,port:ports}[mode]).push({x,y,owner:PLAYER});buildMode=null;msg(({farm:"Ферма построена: +5 еды за день.",forge:"Кузница построена: +5 золота за день.",mine:"Шахта построена: +5 руды за день.",port:"Порт построен. Теперь можно строить корабли."})[mode]);render()
+}
+function movementLimit(u){return TYPES[u.type].move+((u.team===PLAYER&&u.type==="ship"&&COUNTRY_TRAITS[PLAYER]?.naval)?1:0)}
+function canMoveTo(u,x,y){if(!inBounds(x,y)||unitAt(x,y))return false;if(TYPES[u.type].naval)return isWater(x,y);if(isWater(x,y))return false;let o=ownerAt(x,y);return o===u.team||atWar(u.team,o)}
+function pathfind(u,tx,ty,limit=20){const q=[{x:u.x,y:u.y,p:[]}],seen=new Set([key(u.x,u.y)]),dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];while(q.length){let n=q.shift();if(n.x===tx&&n.y===ty)return n.p;if(n.p.length>=limit)continue;for(const [dx,dy] of dirs){let x=n.x+dx,y=n.y+dy,k=key(x,y);if(seen.has(k)||!inBounds(x,y))continue;if(!(x===tx&&y===ty)&&!canMoveTo(u,x,y))continue;if(x===tx&&y===ty&&unitAt(x,y))continue;seen.add(k);q.push({x,y,p:[...n.p,{x,y}]})}}return null}
+function canAttack(a,b){if(a.team===b.team||!atWar(a.team,b.team)||TYPES[a.type].naval!==TYPES[b.type].naval)return false;let d=dist(a,b);if(a.type==="archer"||a.type==="ship")return d>0&&d<=TYPES[a.type].range;return d<=1}
+function removeUnit(u){units=units.filter(x=>x.id!==u.id);for(const a of armies)a.ids=a.ids.filter(id=>id!==u.id);armies=armies.filter(a=>a.ids.length);selectedForArmy.delete(u.id)}
+function attack(a,b){let dmg=Math.ceil(DIFF[difficulty].damage*(COUNTRY_TRAITS[a.team]?.damage||1));if(b.ward>0){let blocked=Math.min(dmg,b.ward);dmg-=blocked;b.ward-=blocked}if(dmg<=0){msg("Оберег поглотил атаку!");return}if(COUNTRY_TRAITS[b.team]?.defense&&b.team!==a.team)dmg=Math.max(1,dmg-1);b.hp-=dmg;kingdoms[a.team].gold+=dmg*(a.team===PLAYER?DIFF[difficulty].income:DIFF[difficulty].aiIncome);if(b.hp<=0){removeUnit(b);msg("💥 "+TYPES[b.type].name+" уничтожен.")}else msg(TYPES[a.type].name+" атаковал противника.");}
+function claimGapCells(u){
+ // Если между новой захваченной клеткой и уже своей территорией осталась одна вражеская клетка, она тоже переходит под контроль.
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ for(const [dx,dy] of dirs){const mx=u.x+dx,my=u.y+dy,fx=u.x+2*dx,fy=u.y+2*dy;if(!inBounds(mx,my)||!inBounds(fx,fy)||isWater(mx,my)||isWater(fx,fy))continue;const middleOwner=ownerAt(mx,my),farOwner=ownerAt(fx,fy);if(middleOwner!==u.team&&atWar(u.team,middleOwner)&&farOwner===u.team)occupied[key(mx,my)]=u.team}
+}
+function capture(u){let city=cities.find(c=>c.x===u.x&&c.y===u.y);if(city&&city.owner!==u.team&&atWar(u.team,city.owner)){if(city.capital){let t=city.owner;if(t===PLAYER){gameOver=true;msg("Твоя столица захвачена. Поражение!");return true}fallKingdom(t,u.team);return true}let old=city.owner;city.owner=u.team;regionOwners[city.id]=u.team;for(const k in occupied){let rid=regionMap[k];if(rid===city.id)delete occupied[k]}msg("🏙️ Захвачен город "+city.name+"! Весь регион перешёл под твой контроль.");return false}let t=castleAt(u.x,u.y);if(t&&t!==u.team&&atWar(u.team,t)){if(t===PLAYER){gameOver=true;msg("Твоя столица захвачена. Поражение!");return true}fallKingdom(t,u.team);return true}let o=ownerAt(u.x,u.y);if(o!==u.team&&atWar(u.team,o)){occupied[key(u.x,u.y)]=u.team;claimGapCells(u)}return false}
+function fallKingdom(id,conqueror){kingdoms[id].alive=false;for(const city of cities)if(city.owner===id){city.owner=conqueror;regionOwners[city.id]=conqueror}units.filter(u=>u.team===id).forEach(removeUnit);farms=farms.filter(f=>f.owner!==id);forges=forges.filter(f=>f.owner!==id);ports=ports.filter(p=>p.owner!==id);mines=mines.filter(p=>p.owner!==id);for(const k in occupied)if(occupied[k]===id)delete occupied[k];for(let t=1;t<=10;t++)if(t!==id&&kingdoms[t].alive&&rel(id,t)==="war")setRel(conqueror,t,rel(conqueror,t));msg("🏆 "+kingdoms[id].name+" пало!");if(!Object.values(kingdoms).some(k=>k.id!==PLAYER&&k.alive)){gameOver=true;msg("🏆 ПОБЕДА! Все соперники повержены.")}}
+function embarkUnit(unit,ship){
+ if(!unit||!ship||unit.team!==ship.team||TYPES[unit.type].naval||!TYPES[ship.type].naval)return false;
+ if(dist(unit,ship)>1){msg("Для посадки подведи войско к кораблю.");return false}
+ const aboard=units.filter(v=>v.embarkedOn===ship.id).length;if(aboard>=3){msg("На корабле уже максимум 3 отряда.");return false}
+ if(unit.embarkedOn){return false}unit.embarkedOn=ship.id;unit.x=ship.x;unit.y=ship.y;msg(TYPES[unit.type].name+" погрузился на корабль. Вместимость: "+(aboard+1)+"/3");return true;
+}
+function syncShipCargo(ship){for(const u of units)if(u.embarkedOn===ship.id){u.x=ship.x;u.y=ship.y}}
+function disembarkShip(ship,x,y){
+ const cargo=units.filter(u=>u.embarkedOn===ship.id);if(!cargo.length)return false;
+ if(!inBounds(x,y)||isWater(x,y)||unitAt(x,y)||dist(ship,{x,y})!==1){msg("Для высадки выбери свободную береговую клетку рядом с кораблём.");return false}
+ const u=cargo[0];delete u.embarkedOn;u.x=x;u.y=y;msg(TYPES[u.type].name+" высадился на берег.");return true;
+}
+function clickCell(x,y,e){
+ if(gameOver||aiThinking)return;let u=unitAt(x,y);
+ if(e.shiftKey&&u&&u.team===PLAYER&&!TYPES[u.type].naval){selectedForArmy.has(u.id)?selectedForArmy.delete(u.id):selectedForArmy.add(u.id);selected=null;render();return}
+ if(buildMode){buildAt(x,y,buildMode);return}
+ if(!selected){if(u&&u.team===PLAYER){let a=armyOf(u.id);if(a){selectedArmyId=a.id;render();return}selected=u.id;selectedArmyId=null;render()}return}
+ let a=units.find(v=>v.id===selected);if(!a){selected=null;render();return}
+ if(u&&u.team===a.team&&TYPES[a.type].naval&&!TYPES[u.type].naval){if(embarkUnit(u,a)){selected=null;render()}return}
+ if(u&&u.team===a.team&&!TYPES[a.type].naval&&TYPES[u.type].naval){if(embarkUnit(a,u)){selected=null;render()}return}
+ if(TYPES[a.type].naval&&!u&&!isWater(x,y)){if(disembarkShip(a,x,y)){selected=null;render()}return}
+ if(u&&u.team!==PLAYER){if(!canAttack(a,u)){msg("Нельзя атаковать: проверь войну, тип и дальность.");return}attack(a,u);a.actions--;selected=null;render();return}
+ if(u&&u.team===PLAYER){let ar=armyOf(u.id);if(ar){selectedArmyId=ar.id;selected=null}else selected=u.id;render();return}
+ if(!canMoveTo(a,x,y)){msg(TYPES[a.type].naval?"Корабль может двигаться только по воде (морю или реке).":"Сухопутные войска не могут пересекать реку или входить на нейтральную территорию.");return}
+ let p=pathfind(a,x,y,movementLimit(a));if(!p||!p.length||p.length>movementLimit(a)){msg("Клетка недоступна в пределах хода.");return}
+ a.x=x;a.y=y;if(TYPES[a.type].naval)syncShipCargo(a);a.actions--;selected=null;let lost=capture(a);if(!lost)msg("Юнит переместился.");render()
+}
+function getArmy(id){return armies.find(a=>a.id===id)}function armyOf(uid){return armies.find(a=>a.ids.includes(uid))}
+function createArmy(){let us=units.filter(u=>selectedForArmy.has(u.id)&&u.team===PLAYER&&!TYPES[u.type].naval);if(us.length<2){msg("Выбери минимум двух сухопутных юнитов через Shift + клик.");return}if(us.some(u=>armyOf(u.id))){msg("Некоторые юниты уже входят в армию.");return}let a={id:nextArmyId++,ids:us.map(u=>u.id),general:null,target:null};armies.push(a);selectedArmyId=a.id;selectedForArmy.clear();render();msg("Армия сформирована.")}
+function assignGeneral(){let a=getArmy(selectedArmyId);if(!a){msg("Сначала выбери армию.");return}if(nextGeneral>=GENERAL_NAMES.length){msg("Все полководцы уже назначены.");return}a.general=GENERAL_NAMES[nextGeneral++];render();msg("Полководец назначен: "+a.general)}
+function disbandArmy(){let a=getArmy(selectedArmyId);if(!a){msg("Сначала выбери армию.");return}armies=armies.filter(v=>v.id!==a.id);selectedArmyId=null;render();msg("Армия расформирована.")}
+function orderFrontLine(){let a=getArmy(selectedArmyId),t=+document.getElementById("frontTarget").value;if(!a){msg("Сначала выбери армию.");return}if(!atWar(PLAYER,t)){msg("Сначала объяви войну.");return}a.target=t;msg("Армия получила приказ двигаться к границе.");render()}
+function moveArmyOrders(){for(const a of armies){if(!a.target||!atWar(PLAYER,a.target)||!kingdoms[a.target].alive){a.target=null;continue}for(const id of a.ids){let u=units.find(v=>v.id===id);if(!u)continue;let candidates=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(ownerAt(x,y)===PLAYER&&[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].some(([dx,dy])=>ownerAt(x+dx,y+dy)===a.target))candidates.push({x,y});let best=null;for(const p of candidates){let path=pathfind(u,p.x,p.y,100);if(path&&(!best||path.length<best.length))best=path}if(best?.length){let n=Math.min(a.general?2:1,best.length);for(let i=0;i<n;i++){if(!canMoveTo(u,best[i].x,best[i].y))break;u.x=best[i].x;u.y=best[i].y;capture(u)}}}}}
+function openDiplomacy(id){if(!kingdoms[id]?.alive)return;diplomacyTarget=id;document.getElementById("diplomacyTitle").textContent="🏰 "+kingdoms[id].name;updateDiplomacyStatus();document.getElementById("diplomacyMenu").style.display="flex"}
+function closeDiplomacy(){document.getElementById("diplomacyMenu").style.display="none";diplomacyTarget=null}
+function updateDiplomacyStatus(){let r=rel(PLAYER,diplomacyTarget);document.getElementById("diplomacyStatus").textContent="Отношения: "+({peace:"🕊️ Мир",alliance:"🤝 Альянс",war:"⚔️ Война"}[r])}
+function trade(){let t=diplomacyTarget;if(!t||atWar(PLAYER,t)||kingdoms[PLAYER].gold<20)return msg("Торговля сейчас невозможна.");kingdoms[PLAYER].gold-=20;kingdoms[PLAYER].food+=15;kingdoms[t].gold+=20;closeDiplomacy();msg("Торговля завершена.");render()}
+function makePeace(){if(diplomacyTarget){setRel(PLAYER,diplomacyTarget,"peace");armies.forEach(a=>{if(a.target===diplomacyTarget)a.target=null});closeDiplomacy();msg("Мир заключён.");render()}}
+function makeAlliance(){if(diplomacyTarget){if(atWar(PLAYER,diplomacyTarget))return msg("Сначала нужно заключить мир.");setRel(PLAYER,diplomacyTarget,"alliance");closeDiplomacy();msg("Союз заключён.");render()}}
+function declareWar(){if(diplomacyTarget){setRel(PLAYER,diplomacyTarget,"war");closeDiplomacy();msg("Война объявлена!");render()}}
+function daysInMonth(month,year){return [31,(year%4===0&&(year%100!==0||year%400===0))?29:28,31,30,31,30,31,31,30,31,30,31][month-1]}
+function advanceDate(){gameDate.day++;if(gameDate.day>daysInMonth(gameDate.month,gameDate.year)){gameDate.day=1;gameDate.month++;if(gameDate.month>12){gameDate.month=1;gameDate.year++}}}
+function updateCalendarUI(){const names=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];const el=document.getElementById("calendarDate");if(el)el.textContent=`${gameDate.year} год · ${gameDate.day} ${names[gameDate.month-1]}`;for(let n=1;n<=5;n++){const b=document.getElementById("speed"+n);if(b)b.style.outline=speedMultiplier===n?"2px solid #ffe18a":"none"}}
+function setSpeed(n){speedMultiplier=Math.max(1,Math.min(5,n));updateCalendarUI();msg("Скорость времени: "+speedMultiplier+"×. За один завершённый ход пройдёт "+speedMultiplier+" календарных дней.")}
+function economy(){
+ for(const id in kingdoms){const k=kingdoms[id];if(!k.alive)continue;
+  const fc=farms.filter(f=>f.owner===+id).length,gc=forges.filter(f=>f.owner===+id).length,mc=mines.filter(f=>f.owner===+id).length;
+  const trait=COUNTRY_TRAITS[+id]||{};const jobs=k.jobs||(k.jobs={farmers:Math.floor(k.population*.4),miners:Math.floor(k.population*.2),craftsmen:Math.floor(k.population*.2),merchants:Math.floor(k.population*.2)});
+  k.food=Math.max(0,k.food+Math.round(fc*5*(trait.food||1))+Math.floor(jobs.farmers*.35)-Math.ceil(k.population/5));k.ore=Math.max(0,(k.ore||0)+mc*5+Math.floor(jobs.miners*.3));k.gold+=5+Math.round(gc*5*(trait.gold||1))+Math.floor(jobs.craftsmen*.35)+Math.floor(jobs.merchants*.5);
+  const regions=cities.filter(c=>c.owner===+id);
+  for(const city of regions){let supplied=true;if(k.food>=1)k.food--;else supplied=false;if(k.ore>=1)k.ore--;else supplied=false;
+   city.shortageDays=supplied?0:(city.shortageDays||0)+1;
+   if(city.shortageDays>=14&&!city.rebelAgainst&&+id!==9)startRebellion(city,+id);
+  }
+ }
+}
+function startRebellion(city,government){
+ if(!kingdoms[9].alive){kingdoms[9].alive=true;kingdoms[9].gold=0;kingdoms[9].food=0;kingdoms[9].ore=0;}
+ city.rebelAgainst=government;city.owner=9;city.shortageDays=0;regionOwners[city.id]=9;setRel(9,government,"war");
+ const points=[[city.x+1,city.y],[city.x-1,city.y],[city.x,city.y+1],[city.x,city.y-1]];let made=0;
+ for(const [x,y] of points){if(made>=2)break;if(inBounds(x,y)&&!isWater(x,y)&&!unitAt(x,y)){units.push(makeUnit(x,y,9,"warrior"));made++}}
+ msg("⚔️ ВОССТАНИЕ! Регион «"+city.name+"» поднял мятеж против государства «"+kingdoms[government].name+"». Началась война!");
+}
+
+function aiDevelop(id){
+ const k=kingdoms[id];if(!k.alive)return;
+ // ИИ строит хозяйственные здания и порт, если рядом есть подходящая река.
+ const ownCells=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(ownerAt(x,y)===id&&!isWater(x,y)&&!castleAt(x,y)&&!unitAt(x,y)&&!farms.some(f=>f.x===x&&f.y===y)&&!forges.some(f=>f.x===x&&f.y===y)&&!mines.some(f=>f.x===x&&f.y===y)&&!ports.some(p=>p.x===x&&p.y===y))ownCells.push({x,y});
+ const farmCount=farms.filter(f=>f.owner===id).length,forgeCount=forges.filter(f=>f.owner===id).length,mineCount=mines.filter(f=>f.owner===id).length;
+ if(k.ore<Math.max(10,cities.filter(c=>c.owner===id).length*8)&&k.gold>=60&&ownCells.length){let p=ownCells[Math.floor(Math.random()*ownCells.length)];mines.push({...p,owner:id});k.gold-=60}
+ else if(k.food<35&&k.gold>=35&&ownCells.length){let p=ownCells[Math.floor(Math.random()*ownCells.length)];farms.push({...p,owner:id});k.gold-=35}
+ else if(k.gold>90&&forgeCount<3&&ownCells.length){let p=ownCells[Math.floor(Math.random()*ownCells.length)];forges.push({...p,owner:id});k.gold-=50}
+ else if(!ports.some(p=>p.owner===id)&&k.gold>100){let p=ownCells.find(p=>nearestRiverLand(p.x,p.y));if(p){ports.push({...p,owner:id});k.gold-=70}}
+ // Население растёт при достатке еды.
+ if(k.food>35&&k.population<45){k.population+=(COUNTRY_TRAITS[id]?.growth||1);k.food-=8*(COUNTRY_TRAITS[id]?.growth||1)}
+ // ИИ нанимает сухопутные войска при запасе золота.
+ const threat=Object.keys(kingdoms).some(other=>+other!==id&&kingdoms[other].alive&&atWar(id,+other));
+ if(k.gold>price("warrior",id)+25){let type=threat&&Math.random()<.35?"archer":"warrior";let p=findLandSpawn(id);if(p){k.gold-=price(type,id);units.push(makeUnit(p.x,p.y,id,type))}}
+ // Иногда строит корабль, если порт и есть свободный водный выход.
+ if(ports.some(p=>p.owner===id)&&k.gold>price("ship",id)+35&&Math.random()<.4){let p=findPortSpawn(id);if(p){k.gold-=price("ship",id);units.push(makeUnit(p.x,p.y,id,"ship"))}}
+}
+function aiOrcDevelop(){
+ const k=kingdoms[10];if(!k.alive)return;
+ if(k.gold>=price("warrior",10)){const spots=[[13,32],[12,33],[14,32],[11,32],[13,34],[15,33]];const p=spots.map(([x,y])=>({x,y})).find(p=>!unitAt(p.x,p.y)&&!isWater(p.x,p.y));if(p){k.gold-=price("warrior",10);units.push(makeUnit(p.x,p.y,10,Math.random()<.25?"archer":"warrior"))}}
+ if(k.food<25)k.food+=4;if(k.ore<20)k.ore+=3;k.gold+=5;
+}
+function aiDiplomacy(){
+ const ids=Object.keys(kingdoms).map(Number).filter(id=>id!==PLAYER&&kingdoms[id].alive);
+ for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+  let a=ids[i],b=ids[j],r=rel(a,b);if(r==="war"&&Math.random()<.12){setRel(a,b,"peace");continue}
+  if(r==="peace"&&Math.random()<.07){setRel(a,b,"alliance");continue}
+  if(r==="alliance"&&Math.random()<.04){setRel(a,b,"peace");continue}
+  if(r==="peace"&&Math.random()<.045){let powerA=units.filter(u=>u.team===a).length,powerB=units.filter(u=>u.team===b).length;if(Math.abs(powerA-powerB)<4)setRel(a,b,"war")}
+ }
+ // Некоторые государства реагируют на игрока: страх, торговые связи и соперничество.
+ for(const id of ids){let r=rel(id,PLAYER);if(r==="peace"&&Math.random()<.025)setRel(id,PLAYER,"alliance");else if(r==="alliance"&&Math.random()<.02)setRel(id,PLAYER,"peace")}
+}
+function aiMove(id){
+ if(!kingdoms[id].alive)return;
+ const roster=units.filter(u=>u.team===id);
+ for(const u of roster){if(!units.includes(u))continue;u.actions=TYPES[u.type].actions;
+  for(let act=0;act<TYPES[u.type].actions;act++){
+   let enemies=units.filter(v=>v.team!==id&&atWar(id,v.team)&&TYPES[v.type].naval===TYPES[u.type].naval).sort((a,b)=>dist(u,a)-dist(u,b));
+   let target=enemies[0];if(!target)break;
+   if(canAttack(u,target)){attack(u,target);if(!units.includes(target))continue;continue}
+   let dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],opts=dirs.map(([dx,dy])=>({x:u.x+dx,y:u.y+dy})).filter(p=>canMoveTo(u,p.x,p.y));
+   opts.sort((a,b)=>dist(a,target)-dist(b,target));if(!opts.length)break;
+   u.x=opts[0].x;u.y=opts[0].y;if(TYPES[u.type].naval)syncShipCargo(u);capture(u);if(gameOver)return;
+  }
+ }
+}
+function checkGame(){if(!units.some(u=>u.team===PLAYER)&&!kingdoms[PLAYER].alive){gameOver=true;msg("Поражение.")}if(!Object.values(kingdoms).some(k=>k.id!==PLAYER&&k.alive)){gameOver=true;msg("🏆 ПОБЕДА!")}
+}
+function endTurn(){
+ if(gameOver||aiThinking)return;selected=null;selectedForArmy.clear();closeShop();closeMageShop();aiThinking=true;turn++;msg("Государства развиваются, торгуют, заключают союзы и ведут войны...");
+ for(let day=0;day<speedMultiplier;day++){advanceDate();economy()}moveArmyOrders();
+ for(let id=1;id<=8;id++)if(id!==PLAYER&&kingdoms[id].alive)aiDevelop(id);
+ if(PLAYER!==10&&kingdoms[10].alive)aiOrcDevelop();
+ aiDiplomacy();
+ for(let id=1;id<=10;id++)if(id!==PLAYER&&kingdoms[id]?.alive)aiMove(id);
+ units.filter(u=>u.team===PLAYER).forEach(u=>u.actions=TYPES[u.type].actions);
+ aiThinking=false;checkGame();render();if(!gameOver)msg("Твой ход. Государства продолжили самостоятельное развитие.");
+}
+function applyCamera(){map.style.transform=`translate(${cameraX}px,${cameraY}px) scale(${zoom})`}
+function centerCamera(){cameraX=(viewport.clientWidth-W*TILE*zoom)/2;cameraY=(viewport.clientHeight-H*TILE*zoom)/2;applyCamera()}
+viewport.addEventListener("mousedown",e=>{if(e.button!==1)return;e.preventDefault();dragging=true;dragStartX=e.clientX;dragStartY=e.clientY;cameraStartX=cameraX;cameraStartY=cameraY;viewport.classList.add("dragging")});
+window.addEventListener("mousemove",e=>{if(!dragging)return;cameraX=cameraStartX+e.clientX-dragStartX;cameraY=cameraStartY+e.clientY-dragStartY;applyCamera()});
+window.addEventListener("mouseup",e=>{if(e.button===1){dragging=false;viewport.classList.remove("dragging")}});
+viewport.addEventListener("wheel",e=>{e.preventDefault();let old=zoom,f=e.deltaY<0?1.12:1/1.12,n=Math.max(.35,Math.min(2,zoom*f));let r=viewport.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,wx=(mx-cameraX)/old,wy=(my-cameraY)/old;zoom=n;cameraX=mx-wx*zoom;cameraY=my-wy*zoom;applyCamera()},{passive:false});
+viewport.addEventListener("contextmenu",e=>e.preventDefault());viewport.addEventListener("auxclick",e=>{if(e.button===1)e.preventDefault()});
+
+const TUTORIAL_LESSONS=[
+ {title:"1. Цель игры",body:"<p>Ты управляешь одним из девяти государств. Развивай города и экономику, собирай армию, заключай союзы и расширяй владения.</p><p><b>Главная цель кампании:</b> выполнить особое задание выбранного государства и победить соперников. У каждой страны своя особенность и миссия.</p>",task:"Запомни название своей страны и её особенность перед началом кампании."},
+ {title:"2. Карта и интерфейс",body:"<p>Большая карта состоит из клеток. В верхней панели находятся дата, скорость времени и основные запасы: золото, еда, руда и население.</p><p>Ниже карты отображаются сообщения, сведения об армии и доступные действия. Цвет клетки показывает землю государства, а реки и море выделены синим.</p>",task:"В новой игре найди на панели запасы золота, еды и руды."},
+ {title:"3. Выбор и перемещение войск",body:"<p>Щёлкни левой кнопкой мыши по своему отряду, чтобы выбрать его. Затем щёлкни по доступной соседней клетке, чтобы переместить отряд. Перемещение возможно и по диагонали.</p><p>У отряда есть ограниченное число действий за ход. Если клетка занята или путь недоступен, перемещение не выполнится.</p>",task:"Выбери свой отряд и перемести его на свободную соседнюю клетку."},
+ {title:"4. Сражения и захват",body:"<p>Войска могут атаковать вражеские отряды в пределах своей дальности. Для атаки выбери свой отряд, затем укажи вражескую цель.</p><p>Захват городов расширяет владения. Когда захвачен обычный город, к победителю переходит весь регион. Падение столицы означает поражение государства.</p>",task:"Осмотри расположение ближайших городов и оцени, какие из них стоит защищать."},
+ {title:"5. Города и регионы",body:"<p>Нажми на город, чтобы открыть его сведения. В городе можно посмотреть владельца и состояние региона. Столица — главный город государства.</p><p>Следи за регионами: каждый из них ежедневно требует еду и руду. Если государство долго не обеспечивает потребности, может начаться восстание.</p>",task:"Открой сведения о своём городе и посмотри, какие ресурсы ему нужны."},
+ {title:"6. Экономика и строительство",body:"<p><b>Фермы</b> производят еду, <b>шахты</b> — руду, <b>кузницы</b> — золото. Строительство требует ресурсов, поэтому планируй расходы заранее.</p><p>Еда и руда нужны не только для развития, но и для содержания регионов. Старайся поддерживать положительный баланс и не тратить всё золото на войска.</p>",task:"Проверь баланс ресурсов и реши, какое хозяйственное здание тебе нужнее всего."},
+ {title:"7. Население и профессии",body:"<p>Население обеспечивает работу экономики. Жители распределяются по занятиям: фермеры производят еду, шахтёры добывают руду, ремесленники работают на производство, торговцы помогают получать золото.</p><p>Если слишком много людей заняты одной работой, может возникнуть нехватка других ресурсов. Перераспределяй работников с учётом потребностей страны.</p>",task:"Открой панель экономики и сравни количество работников разных профессий."},
+ {title:"8. Дипломатия",body:"<p>Щёлкни правой кнопкой мыши по столице другого государства, чтобы открыть дипломатические действия. Можно торговать, предлагать мир или союз либо объявить войну.</p><p>Союзы помогают избежать войны на нескольких направлениях. Торговля может выручить, если не хватает еды или золота.</p>",task:"Открой дипломатическое окно соседней страны и изучи доступные варианты."},
+ {title:"9. Реки, море и корабли",body:"<p>Корабли перемещаются по воде и позволяют перевозить сухопутные войска через море. Для морских операций важны порты и безопасный выход к воде.</p><p>Планируй морские маршруты заранее: корабль должен находиться на водной клетке, а высадка возможна на подходящем берегу.</p>",task:"Найди на карте порт и ближайший морской маршрут."},
+ {title:"10. Ход и темп игры",body:"<p>Когда закончишь свои действия, нажми кнопку <b>«Завершить ход»</b>. После этого государства под управлением ИИ развивают экономику, двигают войска и проводят дипломатические действия.</p><p>Скорость времени 1×–5× определяет, сколько игровых дней проходит за один твой ход. Если только осваиваешь игру, начни с 1×.</p>",task:"Начни первую кампанию на скорости 1× и завершай ход после того, как закончишь свои действия."}
+];
+let tutorialIndex=0;
+function openTutorial(){tutorialIndex=0;document.getElementById('mainMenu').style.display='none';document.getElementById('tutorialMenu').style.display='flex';renderTutorial()}
+function renderTutorial(){const l=TUTORIAL_LESSONS[tutorialIndex];document.getElementById('tutorialProgress').textContent='Урок '+(tutorialIndex+1)+' из '+TUTORIAL_LESSONS.length;document.getElementById('tutorialBody').innerHTML='<h3>'+l.title+'</h3>'+l.body+'<p style="border-top:1px solid #71806d;padding-top:10px;color:#e8c879"><b>Практика:</b> '+l.task+'</p>';const buttons=document.querySelectorAll('#tutorialMenu .tutorialNav button');buttons[0].disabled=tutorialIndex===0;buttons[1].textContent=tutorialIndex===TUTORIAL_LESSONS.length-1?'Завершить ✓':'Далее →'}
+function tutorialPrev(){if(tutorialIndex>0){tutorialIndex--;renderTutorial()}}
+function tutorialNext(){if(tutorialIndex<TUTORIAL_LESSONS.length-1){tutorialIndex++;renderTutorial()}else closeTutorial()}
+function closeTutorial(){document.getElementById('tutorialMenu').style.display='none';document.getElementById('mainMenu').style.display='flex'}
+
+function startGame(){document.getElementById("menuExtra").textContent="";document.getElementById("mainMenu").style.display="none";showCountrySelect()}
+function showCountrySelect(){const box=document.getElementById('countryChoices');box.innerHTML='';for(const id of [1,2,3,4,5,6,7,8,10]){const k=kingdoms[id],t=COUNTRY_TRAITS[id];const b=document.createElement('button');b.style.cssText='text-align:left;white-space:normal;min-height:105px;background:linear-gradient(135deg,'+k.color+',#26372d);border:1px solid #d5b66e';b.innerHTML='<b>'+k.name+'</b><br><span style="font-size:12px">'+t.title+'</span><br><small>'+t.desc+'</small><br><small>Кампания: '+COUNTRY_MISSIONS[id]+'</small>';b.onclick=()=>{PLAYER=id;document.getElementById('countryMenu').style.display='none';showDifficulty()};box.append(b)}document.getElementById('countryMenu').style.display='flex'}
+function showAbout(){document.getElementById("menuExtra").textContent="Большая средневековая стратегия: девять игровых государств, города и регионы, ресурсы, восстания, шахты, дипломатия, армии, флот и магия. Захват обычного города передаёт регион победителю, а падение столицы уничтожает государство."}
+function showSettings(){document.getElementById("menuExtra").textContent="Средняя кнопка мыши — перемещение карты. Колёсико мыши — масштаб. Shift + клик — выбор войск. ПКМ по городу — ресурсы региона, ПКМ по замку — дипломатия, ПКМ по башне мага — магазин. Скорость времени выбирается кнопками 1×–5×."}
+function returnToMenu(){closeShop();closeMageShop();closeCityInfo();closeDiplomacy();document.getElementById("difficultyMenu").style.display="none";document.getElementById("countryMenu").style.display="none";document.getElementById("mainMenu").style.display="flex"}
+window.addEventListener("DOMContentLoaded",()=>{});
+</script>
+</body>
+</html>
