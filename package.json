@@ -15,6 +15,7 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
+    "publish": null,
     "appId": "ru.imperiya.strategy",
     "productName": "Империя",
     "directories": {
